@@ -10,16 +10,19 @@ import authRoutes from './routes/auth.routes.js';
 import projectRoutes from './routes/projects.routes.js';
 import contactRoutes from './routes/contact.routes.js';
 import { notFound, errorHandler } from './middleware/error.js';
+import statsRoutes from './routes/stats.routes.js';
 
 const app = express();
 
 // Security & utility
 app.use(helmet());
 app.use(morgan(env.isDev ? 'dev' : 'combined'));
-app.use(cors({
-  origin: "http://localhost:5173", // frontend URL
-  credentials: true
-}));
+app.use(
+  cors({
+    origin: "http://localhost:5173", // dev mode me frontend
+    credentials: true,
+  })
+);
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
 
@@ -31,13 +34,25 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
-// Routes
-app.get('/api/health', (req, res) => res.json({ ok: true, env: env.nodeEnv }));
+// API Routes
+app.get('/api/health', (req, res) =>
+  res.json({ ok: true, env: env.nodeEnv })
+);
 app.use('/api/auth', authRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/contact', contactRoutes);
+app.use('/api/stats', statsRoutes);
 
-// 404 + error handlers
+// ✅ Serve Frontend build
+const frontendPath = path.join(__dirname, '..', 'creative-front-fusion', 'dist');
+app.use(express.static(frontendPath));
+
+// Any unknown route → return frontend index.html
+app.get('*', (req, res) => {
+  res.sendFile(path.join(frontendPath, 'index.html'));
+});
+
+// Error handlers
 app.use(notFound);
 app.use(errorHandler);
 
